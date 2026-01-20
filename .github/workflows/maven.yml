@@ -1,0 +1,44 @@
+name: Gezibilen Otomatik Deploy
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Kodu Cek
+      uses: actions/checkout@v4
+
+    - name: Java 21 Kurulumu
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'temurin'
+        java-version: '21'
+        cache: maven
+
+    - name: Maven ile Derle (Testsiz)
+      run: mvn -B clean package -DskipTests
+
+    - name: JAR Dosyasini Sunucuya At
+      uses: appleboy/scp-action@v0.1.7
+      with:
+        host: ${{ secrets.EC2_HOST }}
+        username: ${{ secrets.EC2_USERNAME }}
+        key: ${{ secrets.EC2_SSH_KEY }}
+        source: "target/*.jar"
+        target: "/home/ubuntu/app"
+        strip_components: 1
+
+    - name: Sunucuda Baslat
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.EC2_HOST }}
+        username: ${{ secrets.EC2_USERNAME }}
+        key: ${{ secrets.EC2_SSH_KEY }}
+        script: |
+          sudo fuser -k 80/tcp || true
+          cd /home/ubuntu/app
+          nohup sudo java -jar *.jar --server.port=80 > app.log 2>&1 &
