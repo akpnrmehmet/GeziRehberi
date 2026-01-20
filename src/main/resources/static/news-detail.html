@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Haber Detayı - Gezibilen</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .news-container { max-width: 800px; margin: 40px auto; background: white; padding: 40px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+        .news-detail-title { font-size: 2.2rem; font-weight: 800; color: #333; margin-bottom: 15px; line-height: 1.3; }
+        .news-meta { color: #777; font-size: 14px; margin-bottom: 25px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .news-detail-img { width: 100%; height: auto; max-height: 450px; object-fit: cover; border-radius: 10px; margin-bottom: 30px; }
+        .news-text { font-size: 1.1rem; line-height: 1.8; color: #444; }
+        .back-link { display: inline-block; margin-top: 30px; color: var(--primary); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div style="display: flex; align-items: center; gap: 30px;">
+            <a href="index.html" class="brand"><i class="fas fa-map-marked-alt"></i> Gezibilen</a>
+            <div class="nav-links" style="display: flex; gap: 20px;">
+                <a href="index.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Mekanlar</a>
+                <a href="hotels.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Oteller</a>
+                <a href="blog.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Blog</a>
+                <a href="tours.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Turlar</a>
+                <a href="news.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Haberler</a>
+            </div>
+        </div>
+        <div id="auth-buttons"></div>
+    </nav>
+
+    <div class="news-container">
+        <div id="loading" style="text-align: center;">Yükleniyor...</div>
+        
+        <div id="content" style="display: none;">
+            <h1 id="news-title" class="news-detail-title">Başlık</h1>
+            <div class="news-meta">
+                <i class="far fa-calendar-alt"></i> <span id="news-date">Tarih</span> &nbsp;|&nbsp; 
+                <i class="fas fa-pen"></i> <span id="news-source">Kaynak</span>
+            </div>
+            
+            <img id="news-img" src="" class="news-detail-img">
+            <div id="news-text" class="news-text"></div>
+
+            <a href="news.html" class="back-link"><i class="fas fa-arrow-left"></i> Haberlere Dön</a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            checkLoginStatus();
+            loadDetail();
+        });
+
+        async function loadDetail() {
+            const id = new URLSearchParams(window.location.search).get('id');
+            if(!id) return;
+
+            try {
+                const res = await fetch(`/api/news/${id}`);
+                const news = await res.json();
+
+                const imgUrl = news.imageUrl ? (news.imageUrl.startsWith('http') ? news.imageUrl : '/images/'+news.imageUrl) : 'https://via.placeholder.com/800x400';
+
+                document.getElementById("news-title").innerText = news.title;
+                document.getElementById("news-date").innerText = new Date(news.createdDate).toLocaleDateString();
+                document.getElementById("news-source").innerText = news.source || 'Gezibilen';
+                document.getElementById("news-img").src = imgUrl;
+                document.getElementById("news-text").innerHTML = news.content.split('\n').map(p=>`<p>${p}</p>`).join('');
+
+                document.getElementById("loading").style.display = 'none';
+                document.getElementById("content").style.display = 'block';
+            } catch(e) { console.error(e); }
+        }
+
+        function checkLoginStatus() {
+            const token = localStorage.getItem('token');
+            const authDiv = document.getElementById("auth-buttons");
+            if (!token) authDiv.innerHTML = `<a href="login.html" class="nav-btn btn-login">Giriş</a>`;
+            else authDiv.innerHTML = `<a href="profile.html" class="nav-btn" style="background:white; border:1px solid #ddd;">Hesabım</a>`;
+        }
+    </script>
+</body>
+</html>

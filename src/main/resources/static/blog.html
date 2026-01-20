@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gezibilen - Seyahat Günlükleri</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css"> 
+</head>
+<body>
+
+<nav class="navbar">
+    <div style="display: flex; align-items: center; gap: 30px;">
+        <a href="index.html" class="brand"><i class="fas fa-map-marked-alt"></i> Gezibilen</a>
+        <div class="nav-links" style="display: flex; gap: 20px;">
+            <a href="index.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Mekanlar</a>
+            <a href="hotels.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Oteller</a>
+            <a href="blog.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Blog</a>
+            <a href="tours.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Turlar</a>
+            <a href="news.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Haberler</a>
+        </div>
+    </div>
+    <div id="auth-buttons" style="display: flex; align-items: center; gap: 10px;"></div>
+</nav>
+
+    <div class="hero" style="background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1920&q=80');">
+        <h1>Seyahat Günlükleri</h1>
+        <p>İlham veren rotalar, ipuçları ve gezgin hikayeleri.</p>
+    </div>
+
+    <div class="container" style="margin-top: 40px;">
+        
+        <div class="main-layout">
+            
+            <aside class="sidebar">
+                <h3><i class="fas fa-filter"></i> Filtrele</h3>
+                <div class="filter-group">
+                    <label>Şehir Seçin</label>
+                    <select id="cityFilter" class="filter-select">
+                        <option value="">Tüm Şehirler</option>
+                    </select>
+                </div>
+                <button onclick="applyFilters()" class="btn-filter">Uygula</button>
+                <button onclick="clearFilters()" style="margin-top:10px; background:#ccc;" class="btn-filter">Temizle</button>
+            </aside>
+
+            <div class="content-area">
+                <h2 class="section-title">Son Yazılar</h2>
+                <div class="blog-grid" id="blog-grid">
+                    <p style="text-align:center; color:#888;">Yazılar yükleniyor...</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+   <footer class="footer" style="background: #2c3e50; color: white; padding: 60px 0 20px 0; margin-top: 50px;">
+    <div class="container">
+        <div class="footer-content" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 40px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 40px;">
+            <div>
+                <h3 style="margin-bottom:20px; color: white; font-size: 24px;"><i class="fas fa-map-marked-alt"></i> Gezibilen</h3>
+                <p style="opacity:0.7; line-height:1.6; font-size: 14px;">Türkiye'nin en kapsamlı dijital gezi rehberi.</p>
+            </div>
+            <div>
+                <h4 style="margin-bottom:20px; color: white;">Keşfet</h4>
+                <ul style="list-style:none; padding:0; line-height:2.2; font-size: 14px;">
+                   <li><a href="index.html" style="color: rgba(255,255,255,0.7); text-decoration: none;">Mekanlar</a></li>
+                   <li><a href="blog.html" style="color: rgba(255,255,255,0.7); text-decoration: none;">Blog</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="copyright" style="text-align: center; padding-top: 30px; font-size: 13px; opacity: 0.6;">
+            © 2026 Gezibilen Projesi. Tüm hakları saklıdır.
+        </div>
+    </div>
+</footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            checkLoginStatus();
+            loadCities(); // Şehirleri filtreye doldur
+            loadBlogs();  // Blogları getir
+        });
+
+        // Şehirleri Getir (Filtre İçin)
+        async function loadCities() {
+            try {
+                const response = await fetch('/api/cities?page=0&size=100');
+                const data = await response.json();
+                const cities = data.content || data;
+                const select = document.getElementById("cityFilter");
+                
+                cities.forEach(city => {
+                    select.innerHTML += `<option value="${city.id}">${city.name}</option>`;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        // Blogları Getir (Filtreleme Destekli)
+        async function loadBlogs(cityId = "") {
+            const grid = document.getElementById("blog-grid");
+            grid.innerHTML = "<p style='text-align:center; width:100%; color:#888;'>Yükleniyor...</p>";
+
+            try {
+                // Eğer cityId varsa URL'e ekle
+                let url = '/api/blogs';
+                if(cityId) {
+                    url += `?cityId=${cityId}`;
+                }
+                
+                const response = await fetch(url);
+                if(!response.ok) throw new Error("Veri alınamadı");
+                
+                const blogs = await response.json();
+                grid.innerHTML = "";
+
+                if (blogs.length === 0) {
+                    grid.innerHTML = "<p style='text-align:center; width:100%; color:#888;'>Bu kriterlere uygun yazı bulunamadı.</p>";
+                    return;
+                }
+
+                blogs.forEach(blog => {
+                    const imgUrl = blog.imageUrl ? 
+                        (blog.imageUrl.startsWith('http') ? blog.imageUrl : '/images/' + blog.imageUrl) 
+                        : 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=500&q=60';
+                    
+                    const date = new Date(blog.createdDate).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
+                    
+                    // Şehir bilgisini göster (Eğer varsa)
+                    const cityName = blog.city ? `<span style="font-size:12px; color:var(--primary); font-weight:bold; display:block; margin-bottom:5px;"><i class="fas fa-map-marker-alt"></i> ${blog.city.name}</span>` : '';
+
+                    const html = `
+                        <a href="blog-detail.html?id=${blog.id}" class="blog-card">
+                            <img src="${imgUrl}" alt="${blog.title}" class="blog-img">
+                            <div class="blog-body">
+                                ${cityName}
+                                <div class="blog-meta">
+                                    <span><i class="far fa-calendar-alt"></i> ${date}</span>
+                                    <span><i class="far fa-user"></i> ${blog.author || 'Gezgin'}</span>
+                                </div>
+                                <h3 class="blog-title">${blog.title}</h3>
+                                <p class="blog-desc">${blog.content.substring(0, 100)}...</p>
+                                <span class="read-more-link">Devamını Oku <i class="fas fa-arrow-right"></i></span>
+                            </div>
+                        </a>
+                    `;
+                    grid.innerHTML += html;
+                });
+
+            } catch (error) {
+                console.error(error);
+                grid.innerHTML = "<p style='color:red; text-align:center;'>Hata oluştu.</p>";
+            }
+        }
+
+        // Filtre Butonları
+        function applyFilters() {
+            const cityId = document.getElementById("cityFilter").value;
+            loadBlogs(cityId);
+        }
+
+        function clearFilters() {
+            document.getElementById("cityFilter").value = "";
+            loadBlogs();
+        }
+
+        // Giriş Kontrolü
+        function checkLoginStatus() {
+            const token = localStorage.getItem('token');
+            const authDiv = document.getElementById("auth-buttons");
+            if (!token) {
+                authDiv.innerHTML = `<a href="login.html" class="nav-btn btn-login">Giriş</a><a href="register.html" class="nav-btn btn-register">Kayıt Ol</a>`;
+                return;
+            }
+            let panelBtn = '';
+            try { if(localStorage.getItem('role') === 'ADMIN') panelBtn = `<a href="admin-panel.html" class="nav-btn btn-panel">Panel</a>`; } catch(e){}
+            authDiv.innerHTML = `${panelBtn}<a href="profile.html" class="nav-btn" style="background:white; border:1px solid #ddd;">Hesabım</a><button onclick="logout()" class="nav-btn btn-logout"><i class="fas fa-sign-out-alt"></i></button>`;
+        }
+        function logout() { localStorage.removeItem('token'); localStorage.removeItem('role'); window.location.reload(); }
+    </script>
+</body>
+</html>

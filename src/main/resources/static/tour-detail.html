@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tur Detayı - Gezibilen</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .tour-header {
+            height: 500px;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: flex-end;
+            color: white;
+            border-radius: 0 0 40px 40px;
+            box-shadow: inset 0 -180px 100px -20px rgba(0,0,0,0.8);
+        }
+        .header-info {
+            width: 100%;
+            padding-bottom: 50px;
+        }
+        .tour-content-wrapper {
+            max-width: 950px;
+            margin: -60px auto 50px;
+            position: relative;
+            z-index: 10;
+            padding: 0 20px;
+        }
+        .info-card {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .tour-stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 1px solid #eee;
+        }
+        .stat-item { text-align: center; }
+        .stat-item i { display: block; font-size: 24px; color: var(--primary); margin-bottom: 5px; }
+        .stat-item span { font-weight: bold; font-size: 14px; color: #333; }
+        
+        .itinerary-item {
+            padding-left: 20px;
+            border-left: 3px solid var(--primary);
+            margin-bottom: 25px;
+            position: relative;
+        }
+        .itinerary-item::before {
+            content: "";
+            position: absolute;
+            left: -8px;
+            top: 0;
+            width: 13px;
+            height: 13px;
+            background: var(--primary);
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="brand"><i class="fas fa-map-marked-alt"></i> Gezibilen</a>
+        <div id="auth-buttons"></div>
+    </nav>
+
+    <div id="tour-header" class="tour-header">
+        <div class="header-info">
+            <div class="container">
+                <p id="tour-location" style="font-weight: 600; text-transform: uppercase; letter-spacing: 2px;"><i class="fas fa-map-marker-alt"></i> </p>
+                <h1 id="tour-title" style="font-size: 3.5rem; margin: 10px 0;">Yükleniyor...</h1>
+                <h2 id="tour-price" style="color: #ffcc00; margin: 0;"></h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="tour-content-wrapper">
+        <div class="info-card">
+            
+            <div class="tour-stats">
+                <div class="stat-item">
+                    <i class="far fa-clock"></i>
+                    <span id="tour-duration">-</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-user-friends"></i>
+                    <span>Sınırlı Kontenjan</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-bus"></i>
+                    <span>Ulaşım Dahil</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-utensils"></i>
+                    <span>Yemek Dahil</span>
+                </div>
+            </div>
+
+            <div class="details-section">
+                <h3>Tur Hakkında Genel Bilgiler</h3>
+                <p id="tour-description" style="line-height: 1.8; color: #555; font-size: 1.1rem; margin-bottom: 40px;"></p>
+                
+                <h3 style="margin-bottom: 25px;">Tur Programı</h3>
+                <div class="itinerary">
+                    <div class="itinerary-item">
+                        <strong>1. Gün: Buluşma ve Varış</strong>
+                        <p>Belirtilen noktalarda buluşma sonrası yolculuğumuza başlıyoruz ve varış noktamızda otele yerleşiyoruz.</p>
+                    </div>
+                    <div class="itinerary-item">
+                        <strong>2. Gün: Keşif ve Serbest Zaman</strong>
+                        <p>Bölgenin tarihi ve doğal güzelliklerini yerel rehberimiz eşliğinde keşfediyoruz.</p>
+                    </div>
+                    <div class="itinerary-item">
+                        <strong>3. Gün: Dönüş Yolculuğu</strong>
+                        <p>Son alışverişler ve fotoğraf molaları sonrası dönüş yoluna geçiyoruz.</p>
+                    </div>
+                </div>
+
+                <div style="background: #f0f4f8; padding: 30px; border-radius: 15px; margin-top: 50px; text-align: center;">
+                    <h4>Bu tura katılmak ister misiniz?</h4>
+                    <p style="color: #666; font-size: 14px;">Tur detayları, güncel tarih bilgileri ve rezervasyon için lütfen müşteri hizmetlerimizle iletişime geçin.</p>
+                    <div style="margin-top: 20px; font-weight: bold;">
+                        <span style="display: inline-block; margin: 10px 20px;"><i class="fas fa-phone"></i> +90 (850) 000 00 00</span>
+                        <span style="display: inline-block; margin: 10px 20px;"><i class="fas fa-envelope"></i> turlar@gezibilen.com</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div><h3>Gezibilen</h3><p>Hayallerinizdeki rotayı bizimle keşfedin.</p></div>
+        </div>
+        <div class="copyright">© 2026 Gezibilen Projesi.</div>
+    </footer>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const tourId = urlParams.get('id');
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (tourId) loadTourDetails();
+        });
+
+        async function loadTourDetails() {
+            try {
+                const response = await fetch(`/api/tours/${tourId}`);
+                const tour = await response.json();
+
+                document.title = tour.title + " | Gezibilen";
+                document.getElementById("tour-title").innerText = tour.title;
+                document.getElementById("tour-description").innerText = tour.description;
+                document.getElementById("tour-price").innerText = tour.price + " ₺";
+                document.getElementById("tour-location").innerHTML = `<i class="fas fa-map-marker-alt"></i> ${tour.location}`;
+                document.getElementById("tour-duration").innerText = tour.duration;
+
+                const imgUrl = tour.imageUrl ? 
+    (tour.imageUrl.startsWith('http') ? tour.imageUrl : '/images/' + tour.imageUrl) : 
+    'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=80';
+                document.getElementById("tour-header").style.backgroundImage = `url('${imgUrl}')`;
+
+            } catch (error) {
+                console.error("Tur detayları yüklenemedi:", error);
+            }
+        }
+    </script>
+</body>
+</html>

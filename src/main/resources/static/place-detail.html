@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mekan Detayı - Gezibilen</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Gizli yorumlar için stil */
+        .hidden-comment {
+            display: none;
+        }
+        /* Daha Fazla Göster Butonu Tasarımı */
+        .btn-show-more {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            color: #555;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            text-align: center;
+        }
+        .btn-show-more:hover {
+            background: #e9ecef;
+            color: #333;
+            border-color: #ced4da;
+        }
+        /* Yorum Animasyonu */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="brand"><i class="fas fa-map-marked-alt"></i> Gezibilen</a>
+        <div id="auth-buttons"></div>
+    </nav>
+
+    <div class="container" style="margin-top: 40px;">
+        
+        <div id="loading" style="text-align:center; padding:50px;">
+            <i class="fas fa-spinner fa-spin fa-2x" style="color:var(--primary)"></i>
+            <p style="margin-top:10px; color:#666;">Mekan detayları yükleniyor...</p>
+        </div>
+
+        <div id="place-detail-wrapper" class="place-detail-wrapper" style="display:none;">
+            
+            <div class="place-top-section">
+                <img id="place-img" src="" class="place-hero-img" alt="Mekan Resmi">
+                
+                <div class="place-map-box">
+                    <div id="map"></div>
+                </div>
+            </div>
+
+            <div class="place-content">
+                
+                <div class="place-header-row">
+                    <div class="place-title-group">
+                        <h1 id="place-name">Mekan Adı</h1>
+                        <span id="place-city" class="place-location-badge"><i class="fas fa-map-marker-alt"></i> Şehir</span>
+                    </div>
+                    <a href="index.html" class="nav-btn" style="background:#f1f2f6; color:#333;">
+                        <i class="fas fa-arrow-left"></i> Geri Dön
+                    </a>
+                </div>
+
+                <div id="place-desc" class="place-desc-text">
+                    Mekan açıklaması buraya gelecek...
+                </div>
+
+                <div class="ai-assistant-box" style="background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); padding: 20px; border-radius: 15px; border: 1px solid #ddd; margin: 30px 0; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
+                        <i class="fas fa-robot" style="font-size: 24px; color: #8e44ad;"></i>
+                        <h3 style="margin: 0; color: #8e44ad;">Gemini AI Rehber</h3>
+                    </div>
+                    
+                    <p style="color: #666; font-size: 14px;">Bu mekan hakkında merak ettiğin her şeyi yapay zekaya sorabilirsin.</p>
+                    
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <input type="text" id="aiQuestionInput" class="comment-input" placeholder="Sorunu buraya yaz..." style="margin-bottom: 0;">
+                        <button onclick="askGemini()" class="btn-post-comment" style="background-color: #8e44ad; white-space: nowrap;">
+                            <i class="fas fa-magic"></i> Sor
+                        </button>
+                    </div>
+
+                    <div id="aiResponseArea" style="display: none; margin-top: 15px; padding: 15px; background: white; border-radius: 10px; border-left: 4px solid #8e44ad;">
+                        <p id="aiResponseText" style="margin: 0; color: #333; line-height: 1.6; font-family: sans-serif;"></p>
+                    </div>
+                    
+                    <div id="aiLoading" style="display: none; text-align: center; margin-top: 10px;">
+                        <i class="fas fa-spinner fa-spin" style="color: #8e44ad;"></i> Yapay Zeka Düşünüyor...
+                    </div>
+                </div>
+
+                <div class="comments-container">
+                    <h3 style="margin-bottom:20px; color:var(--dark);"><i class="far fa-comments"></i> Ziyaretçi Yorumları</h3>
+                    
+                    <div class="comment-input-area">
+                        <textarea id="commentInput" class="comment-input" placeholder="Bu mekan hakkındaki deneyimlerini paylaş..."></textarea>
+                        <button onclick="sendComment()" class="btn-post-comment">Gönder</button>
+                    </div>
+
+                    <div id="comments-list" class="comment-list">
+                        <p style="color:#888; font-style:italic;">Henüz yorum yapılmamış. İlk yorumu sen yap!</p>
+                    </div>
+                    
+                    <div id="show-more-container"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="copyright">© 2026 Gezibilen Projesi. Tüm hakları saklıdır.</div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            checkLoginStatus();
+            loadPlaceDetail();
+        });
+
+        // 1. MEKAN DETAYLARINI GETİR
+        async function loadPlaceDetail() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const placeId = urlParams.get('id');
+
+            if (!placeId) {
+                alert("Geçersiz mekan ID'si!");
+                window.location.href = "index.html";
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/places/${placeId}`);
+                if (!response.ok) throw new Error("Mekan bulunamadı");
+
+                const place = await response.json();
+
+                // UI Doldurma
+                document.getElementById("place-name").innerText = place.name;
+                document.getElementById("place-desc").innerText = place.description;
+                document.getElementById("place-city").innerHTML = `<i class="fas fa-map-marker-alt"></i> ${place.city ? place.city.name : "Türkiye"}`;
+                
+                const imgUrl = place.imageUrl ? (place.imageUrl.startsWith('http') ? place.imageUrl : '/images/' + place.imageUrl) : 'https://images.unsplash.com/photo-1549589233-a2612625026c?auto=format&fit=crop&w=800&q=60';
+                document.getElementById("place-img").src = imgUrl;
+
+                // İçeriği Aç
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("place-detail-wrapper").style.display = "block";
+
+                // Haritayı Başlat
+                let lat = place.latitude || 41.0082;
+                let lng = place.longitude || 28.9784;
+
+                setTimeout(() => {
+                    var map = L.map('map').setView([lat, lng], 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap'
+                    }).addTo(map);
+
+                    L.marker([lat, lng]).addTo(map).bindPopup(`<b>${place.name}</b><br>Konum burası.`).openPopup();
+                }, 100);
+
+                // Yorumları Getir
+                loadComments(placeId);
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById("loading").innerHTML = "<p>Mekan bulunamadı veya bir hata oluştu.</p><a href='index.html'>Geri Dön</a>";
+            }
+        }
+
+        // 2. YORUMLARI GETİR VE LİMİTLE (GÜNCELLENMİŞ KISIM)
+        async function loadComments(placeId) {
+            const listDiv = document.getElementById("comments-list");
+            const showMoreDiv = document.getElementById("show-more-container");
+            
+            // Önceki butonu temizle
+            showMoreDiv.innerHTML = "";
+
+            try {
+                const response = await fetch(`/api/comments/${placeId}`);
+                if(!response.ok) throw new Error("Yorumlar alınamadı");
+                
+                const comments = await response.json();
+
+                if (comments.length === 0) {
+                    listDiv.innerHTML = `<p style="color:#888; font-style:italic;">Henüz yorum yapılmamış. İlk yorumu sen yap!</p>`;
+                    return;
+                }
+
+                let html = "";
+                comments.forEach((c, index) => {
+                    // Tarih formatlama
+                    const dateObj = c.createdDate ? new Date(c.createdDate) : new Date();
+                    const date = dateObj.toLocaleDateString("tr-TR");
+                    
+                    // Kullanıcı adı kontrolü
+                    const username = c.user && c.user.username ? c.user.username : 'Misafir';
+
+                    // İlk 2 yorum hariç diğerlerine 'hidden-comment' sınıfı ekle
+                    const hiddenClass = index >= 2 ? 'hidden-comment' : ''; 
+                    
+                    html += `
+                        <div class="comment-item ${hiddenClass}">
+                            <div class="comment-meta">
+                                <span><i class="fas fa-user-circle"></i> ${username}</span>
+                                <span>${date}</span>
+                            </div>
+                            <div class="comment-body">${c.content}</div>
+                        </div>
+                    `;
+                });
+                
+                listDiv.innerHTML = html;
+
+                // Eğer 2'den fazla yorum varsa "Daha Fazla Göster" butonunu ekle
+                if (comments.length > 2) {
+                    const remaining = comments.length - 2;
+                    showMoreDiv.innerHTML = `
+                        <button id="showMoreBtn" onclick="showAllComments()" class="btn-show-more">
+                            Daha Fazla Göster (${remaining} yorum) <i class="fas fa-chevron-down"></i>
+                        </button>
+                    `;
+                }
+
+            } catch (error) { 
+                console.error("Yorum hatası:", error);
+                // Eğer JSON döngü hatası varsa kullanıcıya boş göstermek yerine konsola yazıyoruz
+            }
+        }
+
+        // 3. GİZLİ YORUMLARI GÖSTERME FONKSİYONU
+        function showAllComments() {
+            // Gizli olan tüm yorumları bul
+            const hiddenElements = document.querySelectorAll('.hidden-comment');
+            
+            hiddenElements.forEach(el => {
+                el.style.display = 'block'; // Görünür yap
+                el.style.animation = 'fadeIn 0.5s ease-in-out'; // Animasyon ekle
+            });
+            
+            // Butonu gizle
+            const btn = document.getElementById("showMoreBtn");
+            if(btn) btn.style.display = 'none';
+        }
+
+        // 4. YORUM GÖNDERME
+        async function sendComment() {
+            const content = document.getElementById("commentInput").value;
+            const urlParams = new URLSearchParams(window.location.search);
+            const placeId = urlParams.get('id');
+            const token = localStorage.getItem('token');
+
+            if (!token) {
+                alert("Yorum yapmak için giriş yapmalısın.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            if (!content.trim()) { alert("Lütfen bir şeyler yazın."); return; }
+
+            try {
+                const response = await fetch('/api/comments/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ content: content, placeId: placeId })
+                });
+
+                if (response.ok) {
+                    document.getElementById("commentInput").value = "";
+                    loadComments(placeId); // Listeyi yenile
+                    alert("Yorumunuz eklendi!");
+                } else {
+                    alert("Hata oluştu.");
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        // 5. YAPAY ZEKA FONKSİYONU
+        async function askGemini() {
+            const questionInput = document.getElementById("aiQuestionInput");
+            const responseArea = document.getElementById("aiResponseArea");
+            const responseText = document.getElementById("aiResponseText");
+            const loading = document.getElementById("aiLoading");
+            
+            const question = questionInput.value.trim();
+            const urlParams = new URLSearchParams(window.location.search);
+            const placeId = urlParams.get('id'); 
+
+            if (!question) {
+                alert("Lütfen bir soru yazın.");
+                return;
+            }
+
+            loading.style.display = "block";
+            responseArea.style.display = "none";
+            
+            try {
+                const response = await fetch('/api/gemini/ask-place', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ placeId: placeId, question: question })
+                });
+
+                if (!response.ok) throw new Error("Yapay zeka yanıt veremedi.");
+                const answer = await response.text(); 
+                responseText.innerText = answer;
+                responseArea.style.display = "block";
+
+            } catch (error) {
+                console.error("AI Hatası:", error);
+                alert("Bir hata oluştu: " + error.message);
+            } finally {
+                loading.style.display = "none";
+            }
+        }
+
+        // 6. GİRİŞ KONTROLÜ
+        function checkLoginStatus() {
+            const token = localStorage.getItem('token');
+            const authDiv = document.getElementById("auth-buttons");
+            if (token) {
+                authDiv.innerHTML = `
+                    <a href="admin-panel.html" class="nav-btn btn-panel">Panel</a>
+                    <a href="profile.html" class="nav-btn" style="background:white; border:1px solid #ddd;">Hesabım</a>
+                `;
+            } else {
+                authDiv.innerHTML = `
+                    <a href="login.html" class="nav-btn btn-login">Giriş</a>
+                    <a href="register.html" class="nav-btn btn-register">Kayıt Ol</a>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

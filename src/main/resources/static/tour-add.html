@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Tur Ekle - Gezibilen Panel</title>
+    <link rel="stylesheet" href="style.css"> 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="admin-panel.html" class="brand"><i class="fas fa-arrow-left"></i> Panele Dön</a>
+        <div><span style="font-weight:600;">Tur Ekleme</span></div>
+    </nav>
+    <div class="container">
+        <div class="form-container">
+            <h2 class="form-title">✈️ Yeni Tur Ekle</h2>
+            <form id="addTourForm">
+                <div class="form-group">
+                    <label class="form-label">Tur Başlığı</label>
+                    <input type="text" id="title" class="form-input" placeholder="Örn: Kapadokya Balon Turu" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label">Fiyat (TL)</label>
+                        <input type="number" id="price" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Süre</label>
+                        <input type="text" id="duration" class="form-input" placeholder="Örn: 2 Gece 3 Gün">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Lokasyon</label>
+                    <input type="text" id="location" class="form-input" placeholder="Örn: Nevşehir">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Kapak Resmi</label>
+                    <input type="file" id="imageFile" class="form-input" accept="image/*" onchange="previewImage(event)">
+                </div>
+                <img id="imagePreview" style="display:none; width:100%; height:200px; object-fit:cover; margin-bottom:15px; border-radius:10px;">
+
+                <div class="form-group">
+                    <label class="form-label">Açıklama</label>
+                    <textarea id="description" class="form-textarea" rows="4"></textarea>
+                </div>
+                
+                <button type="submit" class="btn-submit" id="saveBtn">Kaydet</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        function previewImage(event) {
+            const output = document.getElementById('imagePreview');
+            output.src = URL.createObjectURL(event.target.files[0]);
+            output.style.display = 'block';
+        }
+
+        document.getElementById("addTourForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const token = localStorage.getItem('token');
+            const saveBtn = document.getElementById("saveBtn");
+            const originalText = saveBtn.innerHTML;
+
+            saveBtn.innerHTML = "Kaydediliyor..."; 
+            saveBtn.disabled = true;
+
+            const tourData = {
+                title: document.getElementById("title").value,
+                price: document.getElementById("price").value,
+                duration: document.getElementById("duration").value,
+                location: document.getElementById("location").value,
+                description: document.getElementById("description").value
+            };
+
+            try {
+                // 1. ADIM: Turu Kaydet
+                const createResponse = await fetch('/api/tours', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify(tourData)
+                });
+
+                if (!createResponse.ok) throw new Error("Tur bilgileri kaydedilemedi.");
+                const createdTour = await createResponse.json();
+
+                // 2. ADIM: Resim Yükle
+                const fileInput = document.getElementById("imageFile");
+                if (fileInput.files.length > 0) {
+                    saveBtn.innerHTML = "Resim Yükleniyor...";
+                    const formData = new FormData();
+                    formData.append("file", fileInput.files[0]);
+                    
+                    const uploadResponse = await fetch(`/api/tours/${createdTour.id}/image`, {
+                        method: 'POST',
+                        headers: { 'Authorization': 'Bearer ' + token },
+                        body: formData
+                    });
+
+                    if (!uploadResponse.ok) {
+                        // Eğer resim yüklenemezse kullanıcıyı uyar ama devam et
+                        alert("Tur oluşturuldu FAKAT resim yüklenemedi. Lütfen tekrar deneyin.");
+                    }
+                }
+
+                alert("✅ Tur ve resim başarıyla eklendi!");
+                window.location.href = "admin-panel.html";
+
+            } catch (err) {
+                console.error(err);
+                alert("Hata: " + err.message);
+                saveBtn.innerHTML = originalText; 
+                saveBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

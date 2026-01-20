@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş Yap - Gezibilen</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css"> </head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="brand"><i class="fas fa-map-marked-alt"></i> Gezibilen</a>
+        <div>
+            <a href="register.html" class="nav-btn btn-register">Kayıt Ol</a>
+        </div>
+    </nav>
+
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div style="font-size: 40px; color: var(--primary); margin-bottom: 10px;">
+                <i class="fas fa-user-circle"></i>
+            </div>
+            <h2 class="auth-title">Tekrar Hoşgeldin!</h2>
+
+            <form onsubmit="login(event)">
+                <div class="form-group" style="text-align:left;">
+                    <label class="form-label">Kullanıcı Adı</label>
+                    <input type="text" id="username" class="form-input" placeholder="Kullanıcı adınız" required>
+                </div>
+
+                <div class="form-group" style="text-align:left;">
+                    <label class="form-label">Şifre</label>
+                    <input type="password" id="password" class="form-input" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="btn-submit">Giriş Yap</button>
+
+                <div id="error-msg" class="error-msg"></div>
+            </form>
+
+            <a href="register.html" class="auth-link">Hesabın yok mu? Hemen Kayıt Ol</a>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="copyright">© 2026 Gezibilen Projesi. Tüm hakları saklıdır.</div>
+    </footer>
+
+    <script>
+        // Giriş yapmışsa zaten panele yönlendir
+        if(localStorage.getItem('token')) {
+            window.location.href = "index.html";
+        }
+
+        async function login(e) {
+            e.preventDefault(); // Sayfanın yenilenmesini engelle
+
+            const usernameVal = document.getElementById("username").value;
+            const passwordVal = document.getElementById("password").value;
+            const errorMsg = document.getElementById("error-msg");
+            const btn = document.querySelector(".btn-submit");
+            const originalBtnText = btn.innerHTML;
+
+            // Yükleniyor efekti
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Giriş Yapılıyor...';
+            errorMsg.style.display = 'none';
+
+            try {
+    const response = await fetch('/api/users/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            username: usernameVal,
+            password: passwordVal
+        })
+    });
+
+    if (response.ok) {
+        // ARTIK JSON GELİYOR, DÜZ TEXT DEĞİL!
+        const data = await response.json(); 
+        
+        // Hem Token'ı Hem Rolü Kaydet!
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('role', data.role); // <-- İŞTE BU EKSİKTİ
+
+        
+        window.location.href = "index.html";
+    } else {
+                    throw new Error("Kullanıcı adı veya şifre hatalı!");
+                }
+            } catch (error) {
+                console.error("Hata:", error);
+                errorMsg.innerText = "❌ Giriş başarısız: Bilgilerinizi kontrol edin.";
+                errorMsg.style.display = "block";
+                
+                // Butonu eski haline getir
+                btn.disabled = false;
+                btn.innerHTML = originalBtnText;
+            }
+        }
+    </script>
+
+</body>
+</html>

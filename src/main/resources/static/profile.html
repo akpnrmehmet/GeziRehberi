@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profilim - Gezibilen</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background-color: #f4f7f6; }
+
+        .profile-container {
+            max-width: 900px;
+            margin: 40px auto;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+            padding: 0 20px;
+        }
+
+        /* Sol Kart: Profil Bilgileri */
+        .profile-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            text-align: center;
+            position: relative;
+        }
+        .profile-header-bg { height: 120px; background: linear-gradient(135deg, #007AFF, #00c6ff); }
+        .avatar-wrapper {
+            width: 110px; height: 110px; margin: -55px auto 15px;
+            border-radius: 50%; background: white; padding: 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .avatar-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #eee; }
+        .profile-name { font-size: 24px; font-weight: bold; color: #333; margin-bottom: 5px; }
+        .profile-role { 
+            display: inline-block; background: #e3f2fd; color: #007AFF; 
+            padding: 4px 12px; border-radius: 15px; font-size: 12px; font-weight: bold; margin-bottom: 20px;
+        }
+        
+        .info-list { list-style: none; padding: 0; margin: 0; text-align: left; }
+        .info-item { 
+            padding: 15px 25px; border-bottom: 1px solid #f0f0f0; 
+            color: #555; display: flex; align-items: center; gap: 15px;
+        }
+        .info-item:last-child { border-bottom: none; }
+        .info-item i { color: #007AFF; width: 20px; text-align: center; }
+
+        /* Sağ Alan: Sadece Butonlar */
+        .content-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            height: fit-content;
+        }
+        .section-title { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 20px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+
+        .action-buttons { display: flex; gap: 15px; flex-direction: column; }
+        .btn-profile { padding: 15px; border-radius: 8px; text-align: center; text-decoration: none; font-weight: bold; transition: 0.3s; border: none; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-primary { background: #007AFF; color: white; }
+        .btn-danger { background: #fee2e2; color: #ef4444; }
+        .btn-profile:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        @media (max-width: 768px) {
+            .profile-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div style="display: flex; align-items: center; gap: 30px;">
+            <a href="index.html" class="brand"><i class="fas fa-map-marked-alt"></i> Gezibilen</a>
+            <div class="nav-links" style="display: flex; gap: 20px;">
+                <a href="index.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Mekanlar</a>
+                <a href="hotels.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Oteller</a>
+                <a href="blog.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Blog</a>
+                <a href="tours.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Turlar</a>
+                <a href="news.html" style="text-decoration: none; color: #444; font-weight: 600; font-size: 14px;">Haberler</a>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <button onclick="logout()" class="nav-btn btn-logout"><i class="fas fa-sign-out-alt"></i> Çıkış</button>
+        </div>
+    </nav>
+
+    <div class="profile-container">
+        
+        <div class="profile-card">
+            <div class="profile-header-bg"></div>
+            <div class="avatar-wrapper">
+                <img src="" id="avatarImg" class="avatar-img">
+            </div>
+            <h2 class="profile-name" id="username">Yükleniyor...</h2>
+            <span class="profile-role" id="role">...</span>
+
+            <ul class="info-list">
+                <li class="info-item">
+                    <i class="far fa-envelope"></i>
+                    <span id="email">...</span>
+                </li>
+                <li class="info-item">
+                    <i class="far fa-calendar-alt"></i>
+                    <span>Üyelik: 2026</span>
+                </li>
+                <li class="info-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>Türkiye</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="content-card">
+            <h3 class="section-title">Hızlı İşlemler</h3>
+            <div class="action-buttons">
+                <a href="index.html" class="btn-profile btn-primary"><i class="fas fa-home"></i> Ana Sayfaya Dön</a>
+                <button onclick="logout()" class="btn-profile btn-danger"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", async function() {
+            const token = localStorage.getItem('token');
+            if (!token) { window.location.href = "login.html"; return; }
+
+            try {
+                const response = await fetch('/api/users/me', {
+                    method: 'GET',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (response.ok) {
+                    const user = await response.json();
+                    document.getElementById("username").innerText = user.username;
+                    document.getElementById("email").innerText = user.email || 'E-posta yok';
+                    document.getElementById("avatarImg").src = `https://ui-avatars.com/api/?name=${user.username}&background=007AFF&color=fff&size=128`;
+                    
+                    const roles = user.roles ? user.roles.map(r => r.name).join(", ") : "Gezgin";
+                    document.getElementById("role").innerText = roles;
+                } else {
+                    logout();
+                }
+            } catch (error) { console.error(error); }
+        });
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('role');
+            window.location.href = "index.html";
+        }
+    </script>
+</body>
+</html>

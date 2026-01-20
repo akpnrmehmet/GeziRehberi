@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Haber Ekle - Gezibilen Panel</title>
+    <link rel="stylesheet" href="style.css"> 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="admin-panel.html" class="brand"><i class="fas fa-arrow-left"></i> Panele Dön</a>
+        <div><span style="font-weight:600;">Haber Ekleme</span></div>
+    </nav>
+    <div class="container">
+        <div class="form-container">
+            <h2 class="form-title">📰 Yeni Haber Ekle</h2>
+            <form id="addNewsForm">
+                <div class="form-group">
+                    <label class="form-label">Haber Başlığı</label>
+                    <input type="text" id="title" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Kaynak (Opsiyonel)</label>
+                    <input type="text" id="source" class="form-input" placeholder="Örn: AA, DHA...">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Kapak Resmi</label>
+                    <input type="file" id="imageFile" class="form-input" accept="image/*" onchange="previewImage(event)">
+                </div>
+                <img id="imagePreview" style="display:none; width:100%; height:200px; object-fit:cover; margin-bottom:15px; border-radius:10px;">
+
+                <div class="form-group">
+                    <label class="form-label">İçerik</label>
+                    <textarea id="content" class="form-textarea" rows="8" required></textarea>
+                </div>
+                
+                <button type="submit" class="btn-submit" id="saveBtn">Kaydet</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        function previewImage(event) {
+            const output = document.getElementById('imagePreview');
+            output.src = URL.createObjectURL(event.target.files[0]);
+            output.style.display = 'block';
+        }
+
+        document.getElementById("addNewsForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const token = localStorage.getItem('token');
+            const saveBtn = document.getElementById("saveBtn");
+            saveBtn.innerHTML = "Kaydediliyor..."; saveBtn.disabled = true;
+
+            const newsData = {
+                title: document.getElementById("title").value,
+                source: document.getElementById("source").value,
+                content: document.getElementById("content").value
+            };
+
+            try {
+                // 1. ADIM: Haber Ekle
+                const response = await fetch('/api/news', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify(newsData)
+                });
+
+                if (!response.ok) throw new Error("Haber eklenemedi");
+                const createdNews = await response.json();
+
+                // 2. ADIM: Resim Yükle
+                const fileInput = document.getElementById("imageFile");
+                if (fileInput.files.length > 0) {
+                    saveBtn.innerHTML = "Resim Yükleniyor...";
+                    const formData = new FormData();
+                    formData.append("file", fileInput.files[0]);
+                    
+                    await fetch(`/api/news/${createdNews.id}/image`, {
+                        method: 'POST',
+                        headers: { 'Authorization': 'Bearer ' + token },
+                        body: formData
+                    });
+                }
+
+                alert("Haber başarıyla eklendi!");
+                window.location.href = "admin-panel.html";
+
+            } catch (err) {
+                console.error(err);
+                alert("Hata: " + err.message);
+                saveBtn.innerHTML = "Kaydet"; saveBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

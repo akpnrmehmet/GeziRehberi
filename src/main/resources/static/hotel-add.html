@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otel Ekle - Gezibilen Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css"> 
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="admin-panel.html" class="brand"><i class="fas fa-arrow-left"></i> Panele Dön</a>
+        <div>
+            <span style="font-weight:600; color:var(--dark);">Otel Editörü</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="form-container">
+            <h2 class="form-title">🏨 Yeni Otel Ekle</h2>
+
+            <form id="addHotelForm">
+                
+                <div class="form-group">
+                    <label class="form-label">Otel Adı</label>
+                    <input type="text" id="name" class="form-input" required placeholder="Örn: Kapadokya Cave Hotel">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Şehir</label>
+                    <select id="cityId" class="form-input" required>
+                        <option value="" disabled selected>Bir şehir seçin...</option>
+                    </select>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label">Yıldız Puanı</label>
+                        <select id="stars" class="form-input" required>
+                            <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+                            <option value="4">⭐⭐⭐⭐ (4)</option>
+                            <option value="3">⭐⭐⭐ (3)</option>
+                            <option value="2">⭐⭐ (2)</option>
+                            <option value="1">⭐ (1)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Telefon Numarası</label>
+                        <input type="text" id="phone" class="form-input" placeholder="0212 123 45 67">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Otel Resmi</label>
+                    <input type="file" id="imageFile" class="form-input" accept="image/*" onchange="previewImage(event)">
+                    <small style="color:#999; font-size:12px;">*Resim seçmek zorunlu değildir.</small>
+                </div>
+                
+                <img id="imagePreview" style="display:none; width:100%; height:200px; object-fit:cover; border-radius:10px; margin-bottom:20px; border:1px solid #ddd;">
+
+                <div class="form-group">
+                    <label class="form-label">Otel Hakkında</label>
+                    <textarea id="description" class="form-textarea" rows="5" required placeholder="Otel özelliklerini buraya yazın..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-submit" id="saveBtn">Kaydet <i class="fas fa-save"></i></button>
+                <a href="admin-panel.html" class="btn-cancel">İptal Et</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem("token");
+
+        // Sayfa Yüklendiğinde
+        document.addEventListener("DOMContentLoaded", () => {
+            checkAdmin();
+            loadCities();
+        });
+
+        // 1. Admin Kontrolü
+        function checkAdmin() {
+            if (!token) {
+                alert("Oturum süreniz dolmuş.");
+                window.location.href = "login.html";
+            }
+        }
+
+        // 2. Şehirleri Yükle
+        async function loadCities() {
+            const select = document.getElementById("cityId");
+            try {
+                const res = await fetch("/api/cities");
+                if(!res.ok) throw new Error("Şehirler alınamadı");
+                const data = await res.json();
+                const cities = data.content || data;
+
+                cities.forEach(city => {
+                    const option = document.createElement("option");
+                    option.value = city.id;
+                    option.textContent = city.name;
+                    select.appendChild(option);
+                });
+            } catch (err) { console.error("Şehirler yüklenemedi", err); }
+        }
+
+        // 3. Resim Önizleme
+        function previewImage(event) {
+            const input = event.target;
+            const preview = document.getElementById('imagePreview');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                }
+                reader.readAsDataURL(input.files[0]);
+            } else { preview.style.display = 'none'; }
+        }
+
+        // 4. Form Gönderme (İKİ AŞAMALI)
+        document.getElementById("addHotelForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const saveBtn = document.getElementById("saveBtn");
+            const originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = "Kaydediliyor...";
+            saveBtn.disabled = true;
+
+            // A) Otel Bilgileri (JSON)
+            const hotelData = {
+                name: document.getElementById("name").value,
+                description: document.getElementById("description").value,
+                stars: parseInt(document.getElementById("stars").value),
+                phone: document.getElementById("phone").value,
+                cityId: document.getElementById("cityId").value
+            };
+
+            try {
+                // 1. Adım: Oteli Oluştur
+                const response = await fetch('/api/hotels', {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token 
+                    },
+                    body: JSON.stringify(hotelData)
+                });
+
+                if (!response.ok) throw new Error("Otel oluşturulamadı.");
+
+                const createdHotel = await response.json();
+                const hotelId = createdHotel.id;
+
+                // 2. Adım: Resim Yükle (Varsa)
+                const fileInput = document.getElementById("imageFile");
+                if (fileInput.files.length > 0) {
+                    saveBtn.innerHTML = "Resim Yükleniyor...";
+                    
+                    const formData = new FormData();
+                    formData.append("file", fileInput.files[0]);
+
+                    const uploadRes = await fetch(`/api/hotels/${hotelId}/image`, {
+                        method: "POST",
+                        headers: { "Authorization": "Bearer " + token },
+                        body: formData
+                    });
+
+                    if(!uploadRes.ok) alert("Otel eklendi fakat resim yüklenemedi.");
+                }
+
+                alert("✅ Otel başarıyla eklendi!");
+                window.location.href = "admin-panel.html";
+
+            } catch (err) {
+                console.error("Hata:", err);
+                alert("İşlem sırasında hata oluştu: " + err.message);
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

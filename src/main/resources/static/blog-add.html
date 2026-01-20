@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Ekle - Gezibilen Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css"> 
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="admin-panel.html" class="brand"><i class="fas fa-arrow-left"></i> Panele Dön</a>
+        <div>
+            <span style="font-weight:600; color:var(--dark);">Blog Editörü</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="form-container">
+            <h2 class="form-title">✍️ Yeni Blog Yazısı</h2>
+
+            <form id="addBlogForm">
+                
+                <div class="form-group">
+                    <label class="form-label">Başlık</label>
+                    <input type="text" id="title" class="form-input" required placeholder="Örn: Ege'nin İncisi İzmir">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Şehir</label>
+                    <select id="cityId" class="form-input" required>
+                        <option value="" disabled selected>Yazının geçtiği şehri seçin...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Yazar Adı</label>
+                    <input type="text" id="author" class="form-input" required placeholder="Adınız Soyadınız">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Kapak Görseli</label>
+                    <input type="file" id="imageFile" class="form-input" accept="image/*" onchange="previewImage(event)">
+                    <small style="color:#999; font-size:12px;">*Resim seçmek zorunlu değildir.</small>
+                </div>
+
+                <img id="imagePreview" style="display:none; width:100%; height:200px; object-fit:cover; border-radius:10px; margin-bottom:20px; border:1px solid #ddd;">
+
+                <div class="form-group">
+                    <label class="form-label">İçerik</label>
+                    <textarea id="content" class="form-textarea" rows="10" required placeholder="Yazınızı buraya girin..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-submit" id="saveBtn">Yayınla <i class="fas fa-paper-plane"></i></button>
+                <a href="admin-panel.html" class="btn-cancel">İptal Et</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem("token");
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (!token) {
+                alert("Oturum süreniz dolmuş.");
+                window.location.href = "login.html";
+            }
+            loadCities(); // Şehirleri yükle
+        });
+
+        // ŞEHİRLERİ GETİRME FONKSİYONU
+        async function loadCities() {
+            const select = document.getElementById("cityId");
+            try {
+                const res = await fetch("/api/cities?page=0&size=100");
+                const data = await res.json();
+                const cities = data.content || data;
+
+                cities.forEach(city => {
+                    const option = document.createElement("option");
+                    option.value = city.id;
+                    option.textContent = city.name;
+                    select.appendChild(option);
+                });
+            } catch (err) { console.error("Şehirler yüklenemedi", err); }
+        }
+
+        // Resim Önizleme
+        function previewImage(event) {
+            const input = event.target;
+            const preview = document.getElementById('imagePreview');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                }
+                reader.readAsDataURL(input.files[0]);
+            } else { preview.style.display = 'none'; }
+        }
+
+        // Form Gönderme
+        document.getElementById("addBlogForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const saveBtn = document.getElementById("saveBtn");
+            const originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = "Kaydediliyor...";
+            saveBtn.disabled = true;
+
+            const blogData = {
+                title: document.getElementById("title").value,
+                author: document.getElementById("author").value,
+                content: document.getElementById("content").value,
+                cityId: document.getElementById("cityId").value // Backend'e gönderiyoruz
+            };
+
+            try {
+                // 1. Blog Kaydet
+                const response = await fetch('/api/blogs', {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token 
+                    },
+                    body: JSON.stringify(blogData)
+                });
+
+                if (!response.ok) throw new Error("Blog oluşturulamadı.");
+
+                const createdBlog = await response.json();
+                const blogId = createdBlog.id;
+
+                // 2. Resim Yükle
+                const fileInput = document.getElementById("imageFile");
+                if (fileInput.files.length > 0) {
+                    saveBtn.innerHTML = "Resim Yükleniyor...";
+                    const formData = new FormData();
+                    formData.append("file", fileInput.files[0]);
+
+                    const uploadRes = await fetch(`/api/blogs/${blogId}/image`, {
+                        method: "POST",
+                        headers: { "Authorization": "Bearer " + token },
+                        body: formData
+                    });
+                    if(!uploadRes.ok) alert("Blog eklendi fakat resim yüklenemedi.");
+                }
+
+                alert("✅ Blog yazısı başarıyla yayınlandı!");
+                window.location.href = "admin-panel.html";
+
+            } catch (err) {
+                console.error("Hata:", err);
+                alert("Hata oluştu: " + err.message);
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

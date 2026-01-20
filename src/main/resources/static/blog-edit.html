@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yazı Düzenle - Gezibilen Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css"> 
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="admin-panel.html" class="brand"><i class="fas fa-arrow-left"></i> Panele Dön</a>
+        <div>
+            <span style="font-weight:600; color:var(--dark);">Düzenleme Modu</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="form-container">
+            <h2 class="form-title">✍️ Blog Yazısını Düzenle</h2>
+
+            <p id="loadingMsg" style="text-align:center; color:#666;">Yazı getiriliyor...</p>
+
+            <form id="editForm" style="display:none;">
+                
+                <div class="form-group">
+                    <label class="form-label">Yazı Başlığı</label>
+                    <input type="text" id="title" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Yazar Adı</label>
+                    <input type="text" id="author" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">İçerik</label>
+                    <textarea id="content" class="form-textarea" rows="10" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Kapak Fotoğrafı (URL)</label>
+                    <input type="text" id="imageUrl" class="form-input" placeholder="blog.jpg">
+                </div>
+
+                <button type="submit" class="btn-submit">Güncellemeyi Kaydet</button>
+                <a href="admin-panel.html" class="btn-cancel">İptal</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const blogId = urlParams.get('id');
+        const token = localStorage.getItem('token');
+
+        if (!token) {
+            alert("Oturum süresi doldu.");
+            window.location.href = "login.html";
+        }
+
+        if (!blogId) {
+            alert("Geçersiz Blog ID!");
+            window.location.href = "admin-panel.html";
+        }
+
+        document.addEventListener("DOMContentLoaded", async function() {
+            try {
+                // Bloglarda şehir olmadığı için loadCities'i kaldırdık
+                await loadBlogData();   
+                
+                document.getElementById("loadingMsg").style.display = "none";
+                document.getElementById("editForm").style.display = "block";
+            } catch (error) {
+                console.error(error);
+                document.getElementById("loadingMsg").innerHTML = "<span style='color:red'>Veriler yüklenirken hata oluştu!</span>";
+            }
+        });
+
+        async function loadBlogData() {
+            const response = await fetch(`/api/blogs/${blogId}`);
+            if (!response.ok) throw new Error("Yazı bulunamadı");
+            
+            const blog = await response.json();
+
+            // Backend entity alanlarına göre: title, content, author
+            document.getElementById("title").value = blog.title;
+            document.getElementById("content").value = blog.content;
+            document.getElementById("author").value = blog.author || "";
+            
+            if (blog.imageUrl) document.getElementById("imageUrl").value = blog.imageUrl;
+        }
+
+        document.getElementById("editForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+
+            const btn = document.querySelector(".btn-submit");
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "Güncelleniyor...";
+
+            const data = {
+                title: document.getElementById("title").value,
+                content: document.getElementById("content").value,
+                author: document.getElementById("author").value,
+                imageUrl: document.getElementById("imageUrl").value
+            };
+
+            try {
+                const response = await fetch(`/api/blogs/${blogId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    alert("✅ Yazı başarıyla güncellendi!");
+                    window.location.href = "admin-panel.html";
+                } else {
+                    alert("❌ Güncelleme başarısız oldu.");
+                    btn.disabled = false;
+                    btn.innerText = originalText;
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Bağlantı hatası!");
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        });
+    </script>
+
+</body>
+</html>

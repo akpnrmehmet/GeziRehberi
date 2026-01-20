@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mekan Ekle - Gezibilen Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css"> 
+    <style>
+        /* Harita Alanı Tasarımı */
+        #map {
+            height: 350px;
+            width: 100%;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 2px solid #eee;
+            z-index: 1; /* Navbar'ın altında kalmaması için */
+        }
+        .map-help {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="admin-panel.html" class="brand"><i class="fas fa-arrow-left"></i> Panele Dön</a>
+        <div><span style="font-weight:600; color:var(--dark);">Mekan Editörü</span></div>
+    </nav>
+
+    <div class="container">
+        <div class="form-container">
+            <h2 class="form-title">📍 Yeni Gezi Noktası</h2>
+
+            <form id="addPlaceForm">
+                
+                <div class="form-group">
+                    <label class="form-label">Mekan Adı</label>
+                    <input type="text" id="name" class="form-input" required placeholder="Örn: Sümela Manastırı">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Şehir</label>
+                    <select id="citySelect" class="form-input" required>
+                        <option value="" disabled selected>Şehir Seçiniz...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Konum Seçin</label>
+                    <span class="map-help"><i class="fas fa-info-circle"></i> Harita üzerinde mekana tıklayarak konumu belirleyebilirsiniz.</span>
+                    <div id="map"></div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label">Enlem (Latitude)</label>
+                        <input type="number" step="any" id="latitude" class="form-input" placeholder="Seçilen enlem..." readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Boylam (Longitude)</label>
+                        <input type="number" step="any" id="longitude" class="form-input" placeholder="Seçilen boylam..." readonly>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Kapak Fotoğrafı</label>
+                    <input type="file" id="imageFile" class="form-input" accept="image/*" onchange="previewImage()">
+                </div>
+
+                <img id="imagePreview" style="display:none; width:100%; height:200px; object-fit:cover; border-radius:10px; margin-bottom:20px; border:1px solid #ddd;">
+
+                <div class="form-group">
+                    <label class="form-label">Açıklama</label>
+                    <textarea id="description" class="form-textarea" rows="5" required placeholder="Mekan hakkında detaylı bilgi..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-submit" id="saveBtn">Kaydet <i class="fas fa-save"></i></button>
+                <a href="admin-panel.html" class="btn-cancel">İptal Et</a>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const token = localStorage.getItem('token'); 
+        
+        // --- HARİTA AYARLARI ---
+        // Haritayı Türkiye merkezli (39, 35) başlatıyoruz
+        var map = L.map('map').setView([39.0, 35.0], 6);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        var marker;
+
+        // Haritaya tıklama olayı
+        map.on('click', function(e) {
+            var lat = e.latlng.lat;
+            var lng = e.latlng.lng;
+
+            // Form kutularını doldur
+            document.getElementById("latitude").value = lat.toFixed(6);
+            document.getElementById("longitude").value = lng.toFixed(6);
+
+            // Eski imleci kaldır, yenisini ekle
+            if (marker) {
+                map.removeLayer(marker);
+            }
+            marker = L.marker([lat, lng]).addTo(map);
+        });
+
+        // 1. Şehirleri Getir
+        document.addEventListener("DOMContentLoaded", async function() {
+            if(!token) {
+                alert("Oturum süresi doldu.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/cities?page=0&size=100');
+                const data = await response.json();
+                const citySelect = document.getElementById("citySelect");
+                const cities = data.content ? data.content : data; 
+
+                cities.forEach(city => {
+                    const option = document.createElement("option");
+                    option.value = city.id;
+                    option.textContent = city.name;
+                    citySelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error("Şehirler yüklenemedi", error);
+            }
+        });
+
+        // 2. Resim Önizleme Fonksiyonu
+        function previewImage(event) {
+            const input = event.target;
+            const preview = document.getElementById('imagePreview');
+            
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                }
+                reader.readAsDataURL(input.files[0]);
+            } else {
+                preview.style.display = 'none';
+            }
+        }
+
+        // 3. Form Gönderme
+        document.getElementById("addPlaceForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+
+            if(!document.getElementById("latitude").value) {
+                alert("Lütfen harita üzerinden bir konum seçiniz.");
+                return;
+            }
+
+            const saveBtn = document.getElementById("saveBtn");
+            const originalText = saveBtn.innerHTML;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = "İşleniyor...";
+
+            const placeData = {
+                name: document.getElementById("name").value,
+                description: document.getElementById("description").value,
+                cityId: document.getElementById("citySelect").value,
+                latitude: document.getElementById("latitude").value,
+                longitude: document.getElementById("longitude").value
+            };
+
+            try {
+                const createResponse = await fetch('/api/places/add', { 
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(placeData)
+                });
+
+                if (!createResponse.ok) {
+                    throw new Error("Mekan oluşturulamadı.");
+                }
+
+                const createdPlace = await createResponse.json();
+                const placeId = createdPlace.id;
+
+                const fileInput = document.getElementById("imageFile");
+                if (fileInput.files.length > 0) {
+                    const formData = new FormData();
+                    formData.append("file", fileInput.files[0]);
+
+                    await fetch(`/api/places/${placeId}/image`, {
+                        method: 'POST',
+                        headers: { 'Authorization': 'Bearer ' + token },
+                        body: formData
+                    });
+                }
+
+                alert("✅ Mekan başarıyla eklendi!");
+                window.location.href = "admin-panel.html";
+
+            } catch (error) {
+                alert("❌ Hata: " + error.message);
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = originalText;
+            }
+        });
+    </script>
+</body>
+</html>

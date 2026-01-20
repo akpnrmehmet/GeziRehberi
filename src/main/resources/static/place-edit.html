@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mekan Düzenle - Gezibilen Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css"> </head>
+<body>
+
+    <nav class="navbar">
+        <a href="admin-panel.html" class="brand"><i class="fas fa-arrow-left"></i> Panele Dön</a>
+        <div>
+            <span style="font-weight:600; color:var(--dark);">Düzenleme Modu</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="form-container">
+            <h2 class="form-title">✏️ Mekanı Düzenle</h2>
+
+            <p id="loadingMsg" style="text-align:center; color:#666;">Bilgiler getiriliyor...</p>
+
+            <form id="editForm" style="display:none;">
+                
+                <div class="form-group">
+                    <label class="form-label">Mekan Adı</label>
+                    <input type="text" id="name" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Şehir</label>
+                    <select id="citySelect" class="form-input" required>
+                        </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Açıklama</label>
+                    <textarea id="description" class="form-textarea" rows="5" required></textarea>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label">Enlem (Latitude)</label>
+                        <input type="number" step="any" id="latitude" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Boylam (Longitude)</label>
+                        <input type="number" step="any" id="longitude" class="form-input">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Kapak Fotoğrafı</label>
+                    <input type="text" id="imageUrl" class="form-input" placeholder="ornek.jpg">
+                    <small style="color:#999; font-size:12px;">*Resim adını buradan değiştirebilirsiniz.</small>
+                </div>
+
+                <button type="submit" class="btn-submit">Güncellemeyi Kaydet</button>
+                <a href="admin-panel.html" class="btn-cancel">İptal</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const placeId = urlParams.get('id');
+        const token = localStorage.getItem('token');
+
+        // Giriş Kontrolü
+        if (!token) {
+            alert("Oturum süresi doldu.");
+            window.location.href = "login.html";
+        }
+
+        if (!placeId) {
+            alert("Geçersiz Mekan ID!");
+            window.location.href = "admin-panel.html";
+        }
+
+        document.addEventListener("DOMContentLoaded", async function() {
+            try {
+                await loadCities();      // 1. Şehirleri doldur
+                await loadPlaceData();   // 2. Mekan verisini çek ve kutulara yaz
+                
+                // Her şey hazırsa formu göster
+                document.getElementById("loadingMsg").style.display = "none";
+                document.getElementById("editForm").style.display = "block";
+            } catch (error) {
+                console.error(error);
+                document.getElementById("loadingMsg").innerHTML = "<span style='color:red'>Veriler yüklenirken hata oluştu!</span>";
+            }
+        });
+
+        // Şehirleri Getir
+        async function loadCities() {
+            const response = await fetch('/api/cities?page=0&size=100'); // Sayfalama varsa hepsi gelsin
+            const data = await response.json();
+            const cities = data.content ? data.content : data;
+
+            const select = document.getElementById("citySelect");
+            cities.forEach(city => {
+                const option = document.createElement("option");
+                option.value = city.id;
+                option.text = city.name;
+                select.appendChild(option);
+            });
+        }
+
+        // Mevcut Verileri Getir ve Doldur
+        async function loadPlaceData() {
+            const response = await fetch(`/api/places/${placeId}`);
+            if (!response.ok) throw new Error("Mekan bulunamadı");
+            
+            const place = await response.json();
+
+            document.getElementById("name").value = place.name;
+            document.getElementById("description").value = place.description;
+            document.getElementById("latitude").value = place.latitude;
+            document.getElementById("longitude").value = place.longitude;
+            
+            // Eğer resim varsa doldur
+            if (place.imageUrl) {
+                document.getElementById("imageUrl").value = place.imageUrl;
+            }
+
+            // Şehri seçili hale getir
+            if (place.city) {
+                document.getElementById("citySelect").value = place.city.id;
+            }
+        }
+
+        // Güncelleme İşlemi
+        document.getElementById("editForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+
+            const btn = document.querySelector(".btn-submit");
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "Güncelleniyor...";
+
+            const data = {
+                name: document.getElementById("name").value,
+                description: document.getElementById("description").value,
+                latitude: document.getElementById("latitude").value,
+                longitude: document.getElementById("longitude").value,
+                cityId: document.getElementById("citySelect").value,
+                imageUrl: document.getElementById("imageUrl").value // Resim güncelleme desteği
+            };
+
+            try {
+                const response = await fetch(`/api/places/${placeId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    alert("✅ Mekan başarıyla güncellendi!");
+                    window.location.href = "admin-panel.html";
+                } else {
+                    alert("❌ Güncelleme başarısız oldu.");
+                    btn.disabled = false;
+                    btn.innerText = originalText;
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Bağlantı hatası!");
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        });
+    </script>
+
+</body>
+</html>
