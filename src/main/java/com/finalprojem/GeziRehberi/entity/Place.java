@@ -34,7 +34,7 @@ public class Place {
     // CascadeType.ALL: Mekan silinirse yorumlar da silinsin.
     // orphanRemoval = true: Listeden çıkarılan yorum veritabanından da silinsin.
     @OneToMany(mappedBy = "place", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonIgnore // Veriyi JSON'a çevirirken sonsuz döngüye girmesin
+    // Veriyi JSON'a çevirirken sonsuz döngüye girmesin
     private List<Comment> comments;
     // --------------------------------------------------
 
