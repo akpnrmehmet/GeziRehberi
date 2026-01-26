@@ -10,7 +10,7 @@ public class MailService {
     private final WebClient webClient;
 
     public MailService(WebClient.Builder webClientBuilder) {
-        this.webClient = webClientBuilder.baseUrl("http://127.0.0.1:8000").build();
+        this.webClient = webClientBuilder.baseUrl("http://16.171.165.65:8000").build();
     }
 
     public void mailGonder(String email, String baslik, String mesaj) {
